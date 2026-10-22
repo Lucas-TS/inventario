@@ -1,4 +1,4 @@
-function formularioSO(str1) {
+function formularioSO(str1, str2 = '') {
     let linha = document.getElementById("formulario-so-1");
     let conteudo = '';
     if (str1 === 'Windows') {
@@ -65,6 +65,9 @@ function formularioSO(str1) {
         `;
     }
     linha.innerHTML = conteudo;
+    if (str2 != null && str2 != '') {
+        document.getElementById('hidden-id-assoc-so').value = str2;
+    }
 }
 
 function mostrarCampo2(str1) {

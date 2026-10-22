@@ -7,7 +7,6 @@ function handleOverlayClick(event) {
 }
 
 function handleEvent(event) {
-  // Ignora keyup de navegação para não sobrescrever a seleção feita via teclado
   if (event.type === 'keyup' && ['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) {
     return;
   }
@@ -30,7 +29,6 @@ function handleEvent(event) {
   }
 }
 
-// Add a new function to get the matching suggestion value
 function verificarValor(inputId) {
   const $suggestions = $("#suggestions-" + inputId);
   const suggestionValues = $suggestions
@@ -42,6 +40,57 @@ function verificarValor(inputId) {
   const inputValue = $("#" + inputId).val();
   return suggestionValues.includes(inputValue);
 }
+
+let dashboardEmAtualizacao = false;
+
+async function atualizarDashboard() {
+  const caminhoAtual = window.location.pathname;
+  const ehIndex = caminhoAtual.endsWith('/') || caminhoAtual.endsWith('/index.php');
+
+  if (!ehIndex) {
+    if (window.intervalDashboard) clearInterval(window.intervalDashboard);
+    return;
+  }
+
+  if (dashboardEmAtualizacao) return;
+  dashboardEmAtualizacao = true;
+
+  try {
+    try {
+      await window.renovaSessao();
+    } catch (err) {
+      console.error("Erro ao revalidar sessão no Dashboard:", err);
+    }
+
+    if (typeof preencherMiniCard === 'function') {
+      await Promise.all([
+        preencherMiniCard("computadores", "span-computadores"),
+        preencherMiniCard("perifericos", "span-perifericos"),
+        preencherMiniCard("hardwares", "span-hardwares"),
+        preencherMiniCard("softwares", "span-softwares"),
+      ]);
+    }
+
+    if (typeof carregarCard === 'function' && typeof buscarPersonalizacaoCards === 'function') {
+      const prefs = buscarPersonalizacaoCards();
+      const blocosPadrao = {
+        'bloco-card-1': 'computadores',
+        'bloco-card-2': 'so',
+        'bloco-card-3': 'situacao',
+        'bloco-card-4': 'antivirus'
+      };
+
+      await Promise.all(
+        Object.entries(blocosPadrao).map(([cardId, nomePadrao]) =>
+          carregarCard(prefs[cardId] || nomePadrao, cardId)
+        )
+      );
+    }
+  } finally {
+    dashboardEmAtualizacao = false;
+  }
+}
+
 
 $(document).ready(function () {
   loadAllSVGs()
@@ -66,22 +115,23 @@ $(document).ready(function () {
       const cardsContainer = document.querySelector("#cards-container");
 
       if (cardsContainer) {
-        const prefs = buscarPersonalizacaoCards();
-        const cardsPadrao = [
-          { nome: prefs["bloco-card-1"] || "computadores",bloco: "bloco-card-1", },
-          { nome: prefs["bloco-card-2"] || "so", bloco: "bloco-card-2" },
-          { nome: prefs["bloco-card-3"] || "situacao", bloco: "bloco-card-3" },
-          { nome: prefs["bloco-card-4"] || "antivirus", bloco: "bloco-card-4" },
-        ];
-        Promise.all(
-          cardsPadrao.map((card) => carregarCard(card.nome, card.bloco))
-        ).then(() => {
+        // Carregamento inicial do Dashboard
+        atualizarDashboard().then(() => {
           ShowObjectWithEffect("FlexContainer1", 1, "dropup", 200);
           ShowObjectWithEffect("content", 1, "dropright", 200);
           ShowObjectWithEffect("FlexContainer2", 1, "dropdown", 200);
+        }).catch((error) => {
+          console.error("Erro ao atualizar o Dashboard:", error);
         });
+
+        if (window.intervalDashboard) clearInterval(window.intervalDashboard);
+        window.intervalDashboard = setInterval(() => {
+          atualizarDashboard().catch((error) => {
+            console.error("Erro ao atualizar o Dashboard:", error);
+          });
+        }, 60 * 1000);
       } else {
-        // Só os efeitos visuais
+        // Só os efeitos visuais caso não seja a index.php
         ShowObjectWithEffect("FlexContainer1", 1, "dropup", 200);
         ShowObjectWithEffect("content", 1, "dropright", 200);
         ShowObjectWithEffect("FlexContainer2", 1, "dropdown", 200);
@@ -140,6 +190,13 @@ $(document).ready(function () {
   if (buscarElemento) {
     buscarElemento.addEventListener("click", function (event) {
       event.preventDefault(); // Evita o comportamento padrão do formulário
+      buscarTabela();
+    });
+  }
+  const formularioBusca = document.getElementById("filtro-form");
+  if (formularioBusca) {
+    formularioBusca.addEventListener("submit", function (event) {
+      event.preventDefault();
       buscarTabela();
     });
   }
@@ -261,8 +318,11 @@ document.addEventListener("input", function (event) {
 
 (function () {
   const sessionTimeout = 900; // 15 minutos
+  const renewalInterval = 60 * 1000;
   let timeoutHandle = null;
   let sessionExpired = false;
+  let lastRenewalAt = 0;
+  let renewalRequest = null;
 
   function redirectToLogin() {
     if (sessionExpired) return; // evita múltiplos alerts
@@ -270,36 +330,70 @@ document.addEventListener("input", function (event) {
     window.location.href = 'login.php?error=locked';
   }
 
-  function renewSession() {
-    fetch('./includes/renova_sessao.php', { 
-        method: 'POST', 
-        keepalive: true // Adicione esta linha
-    })
-      .then(response => {
-        if (!response.ok) {
-            console.error('Sessão não renovada, status:', response.status);
-            throw new Error('Sessão não renovada');
-        }
-      })
-      .catch(() => {
-        redirectToLogin();
-      });
+  function scheduleSessionTimeout(expiresBy) {
+    clearTimeout(timeoutHandle);
+    timeoutHandle = setTimeout(
+      redirectToLogin,
+      Math.max(0, expiresBy * 1000 - Date.now())
+    );
   }
 
-  function resetSessionTimer() {
-    if (sessionExpired) return;
-    clearTimeout(timeoutHandle);
-    timeoutHandle = setTimeout(redirectToLogin, sessionTimeout * 1000);
-    renewSession();
+  function renewSession() {
+    if (sessionExpired) return Promise.resolve(false);
+    if (Date.now() - lastRenewalAt < renewalInterval) {
+      return Promise.resolve(true);
+    }
+    if (renewalRequest) return renewalRequest;
+
+    renewalRequest = fetch('./includes/renova_sessao.php', {
+      method: 'POST',
+      keepalive: true
+    })
+      .then(async response => {
+        if (response.status === 401) {
+          redirectToLogin();
+          return false;
+        }
+        if (!response.ok) {
+          throw new Error(`Sessão não renovada, status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const expiresBy = Number(data.expires_by);
+        if (!Number.isFinite(expiresBy) || expiresBy <= 0) {
+          throw new Error('Resposta inválida ao renovar a sessão');
+        }
+
+        lastRenewalAt = Date.now();
+        scheduleSessionTimeout(expiresBy);
+        return true;
+      })
+      .catch(error => {
+        console.error('Erro ao renovar sessão:', error);
+        return false;
+      })
+      .finally(() => {
+        renewalRequest = null;
+      });
+
+    return renewalRequest;
   }
+
+  function renewAfterActivity() {
+    if (!sessionExpired && Date.now() - lastRenewalAt >= renewalInterval) {
+      renewSession();
+    }
+  }
+
+  window.renovaSessao = renewSession;
+  scheduleSessionTimeout(Math.floor(Date.now() / 1000) + sessionTimeout);
 
   // Eventos que indicam atividade
-  ['click', 'mousemove', 'keydown', 'scroll', 'touchstart'].forEach(event => {
-    document.addEventListener(event, resetSessionTimer);
+  ['click', 'mousemove', 'keydown', 'scroll', 'touchstart'].forEach(eventName => {
+    document.addEventListener(eventName, renewAfterActivity);
   });
 
-  // Inicia o timer ao carregar
-  resetSessionTimer();
+  renewSession();
 })();
 
 // Estado das seleções por input
@@ -475,3 +569,10 @@ document.querySelectorAll('.fit-text').forEach(span => {
 
 // roda uma vez no início
 window.addEventListener('load', atualizarGrupos);
+
+// Cancela o temporizador se o usuário mudar de página
+window.addEventListener("beforeunload", () => {
+  if (window.intervalDashboard) {
+    clearInterval(window.intervalDashboard);
+  }
+});

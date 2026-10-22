@@ -16,7 +16,6 @@
    <script src="javascript/fichas.js"></script>
    <script src="javascript/avatar.js"></script>
 </head>
-
 <body>
    <header id="FlexContainer1" style="visibility:hidden;">
       <div id="wb_Heading" style="display:block;width:886px;z-index:0;">

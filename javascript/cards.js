@@ -22,6 +22,7 @@ const centerTextPlugin = {
 };
 
 const tiposPermitidosGraficos = ["doughnut", "bar", "pie", "line"]; // Adicione/remova conforme desejar
+const graficosDashboard = new Map();
 
 async function carregarCard(nomeArquivo, blocoId) {
   window.iconesPorTipo = {
@@ -40,6 +41,11 @@ async function carregarCard(nomeArquivo, blocoId) {
   const dados = await res.json();
   const divBloco = document.getElementById(blocoId);
   if (!divBloco) return;
+  const graficoAtual = graficosDashboard.get(blocoId);
+  if (graficoAtual) {
+    graficoAtual.destroy();
+    graficosDashboard.delete(blocoId);
+  }
   divBloco.innerHTML = "";
 
   // Título
@@ -95,7 +101,7 @@ async function carregarCard(nomeArquivo, blocoId) {
       // Busca o tipo salvo ou usa o padrão do PHP/dados
       const tipoGrafico = tipos[blocoId] || dados.grafico.tipo || "pie";
       // Passa o tipo para a função
-      criarGraficoNoCard(divBloco, { ...dados.grafico, tipo: tipoGrafico });
+      criarGraficoNoCard(divBloco, { ...dados.grafico, tipo: tipoGrafico }, blocoId);
       break;
     case "texto":
       divBloco.innerHTML += `<div class="card-texto">${dados.texto}</div>`;
@@ -117,7 +123,7 @@ async function carregarCard(nomeArquivo, blocoId) {
 }
 
 // Função auxiliar para gráfico
-function criarGraficoNoCard(divBloco, grafico) {
+function criarGraficoNoCard(divBloco, grafico, blocoId) {
   const wrapper = document.createElement("div");
   wrapper.className = "grafico-wrapper";
   divBloco.appendChild(wrapper);
@@ -130,7 +136,7 @@ function criarGraficoNoCard(divBloco, grafico) {
   wrapper.appendChild(canvasHolder);
 
   Chart.register(ChartDataLabels, centerTextPlugin);
-  new Chart(canvas.getContext("2d"), {
+  const chart = new Chart(canvas.getContext("2d"), {
     type: grafico.tipo,
     plugins: [ChartDataLabels, centerTextPlugin],
     data: {
@@ -158,6 +164,7 @@ function criarGraficoNoCard(divBloco, grafico) {
       },
     },
   });
+  graficosDashboard.set(blocoId, chart);
 
   // Legenda customizada
   if (grafico.labels && grafico.cores) {
@@ -398,11 +405,3 @@ async function preencherMiniCard(categoria, spanId) {
     console.error(`Erro ao carregar ${categoria}:`, erro);
   }
 }
-
-// Chamada automática ao carregar a página
-window.addEventListener("DOMContentLoaded", () => {
-  preencherMiniCard("computadores", "span-computadores");
-  preencherMiniCard("perifericos", "span-perifericos");
-  preencherMiniCard("hardwares", "span-hardwares");
-  preencherMiniCard("softwares", "span-softwares");
-});

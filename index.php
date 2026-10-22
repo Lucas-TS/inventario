@@ -5,13 +5,6 @@
 <meta charset="utf-8">
 <title>Sistema de Inventário de Computadores</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>
-  let refreshTimer = setTimeout(() => location.reload(), 300000); // 5 minutos
-
-  window.addEventListener("beforeunload", () => {
-    clearTimeout(refreshTimer);
-  });
-</script>
 <link href="css/inventario.css" rel="stylesheet">
 <script src="javascript/jquery.min.js"></script>
 <script src="javascript/jquery-ui.min.js"></script>
@@ -25,7 +18,6 @@
 <script src="javascript/avatar.js"></script>
 <script src="javascript/chart.js"></script>
 <script src="javascript/chart.labels.js"></script>
-
 </head>
 <body>
    <header id="FlexContainer1" style="visibility:hidden;">

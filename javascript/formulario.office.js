@@ -1,4 +1,4 @@
-function formularioOffice(str1) {
+function formularioOffice(str1, str2 = '') {
     let linha = document.getElementById("formulario-office-1");
     let conteudo = '';
     if (str1 === 'Office') {
@@ -37,6 +37,9 @@ function formularioOffice(str1) {
         `;
     }
     linha.innerHTML = conteudo;
+    if (str2 !== '' && str2 !== null) {
+        document.getElementById('hidden-id-assoc-office').value = str2;
+    }
 }
 
 function liberarCampo2(str1) {

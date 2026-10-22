@@ -202,9 +202,9 @@
                </div>
                <div id="b-line-so-1" class="b-line oculto">
                   <span class="label">Família:</span>
-                  <input type="radio" id="win" name="so" class="radio so-check" value="Windows" onclick="formularioSO(this.value)">
+                  <input type="radio" id="win" name="so" class="radio so-check" value="Windows" onclick="formularioSO(this.value, document.getElementById('hidden-id-assoc-so').value)">
                   <label for="win"><span></span>Windows</label>
-                  <input type="radio" id="linux" name="so" class="radio so-check" value="Linux" onclick="formularioSO(this.value)">
+                  <input type="radio" id="linux" name="so" class="radio so-check" value="Linux" onclick="formularioSO(this.value, document.getElementById('hidden-id-assoc-so').value)">
                   <label for="linux"><span></span>Linux</label>
                </div>
                <div id="formulario-so-1" class="formulario so oculto">

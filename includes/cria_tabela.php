@@ -190,6 +190,7 @@ function exibirTabela($conn, $nomeTabela, $tipo) {
     $result = $conn->query($sql);
 
     $dados = [];
+    $dadosFormatados = [];
     if ($result->num_rows > 0) {
         while ($row = $result->fetch_assoc()) {
             $dados[] = $row;

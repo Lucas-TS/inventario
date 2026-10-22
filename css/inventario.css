@@ -112,7 +112,6 @@ body {
 }
 
 .content-index {
-  /* já não precisa de height aqui; o flex acima cuida disso */
   height: auto;
   overflow: visible;
 }
@@ -1439,6 +1438,8 @@ label {
 .h-line {
   display: flex;
   width: 100%;
+  height: 26px;
+  align-items: center;
   color: var(--text-color);
   font-weight: bold;
   padding-top: 5px;
@@ -1476,8 +1477,8 @@ label {
 }
 
 .h-line a svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   vertical-align: text-bottom;
   position: relative;
   fill: var(--primary-color);

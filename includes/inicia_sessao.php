@@ -78,8 +78,8 @@ if (isset($_POST['form_name']) && $_POST['form_name'] === 'loginform') {
             $_SESSION['expires_timeout'] = $session_timeout;
 
             // Proteção de sessão
-            $_SESSION['ip']           = $_SERVER['REMOTE_ADDR'];
-            $_SESSION['user_agent']   = $_SERVER['HTTP_USER_AGENT'];
+            $_SESSION['ip']           = $_SERVER['REMOTE_ADDR'] ?? '';
+            $_SESSION['user_agent']   = $_SERVER['HTTP_USER_AGENT'] ?? '';
 
             // Lembre-se do usuário
             $rememberme = isset($_POST['rememberme']) ? 1 : 0;

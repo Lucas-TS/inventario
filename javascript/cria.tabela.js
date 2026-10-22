@@ -1,7 +1,6 @@
 let dadosTabela = [];
 let colunasSelecionadas = [];
 let todasColunas = [];
-let totalComId = [];
 let termoBuscaAtivo = "";
 let nomeTabela = "";
 const colunasNaoExibirPorPadrao = [
@@ -25,7 +24,11 @@ const colunasNaoExibirPorPadrao = [
 let preferenciasAtuais = {
   colunas: [],
   resultadosPorPagina: 25,
+  filtroAtivo: true,
+  filtroInativo: false,
 };
+let ordenacaoAtual = { coluna: null, ordem: null };
+let paginaAtual = 1;
 let paginaCarregada = false;
 const correspondenciaUnidades = {
   Clock: " Ghz", // gigahertz
@@ -44,16 +47,6 @@ async function carregarTabela(
   resultadosPorPagina = 25
 ) {
   try {
-    if (nomeTabela === "computadores") {
-      colunasNaoExibirPorPadrao.push("Marca", "Modelo", "GPU");
-    }
-    if (nomeTabela === "notebooks") {
-      colunasNaoExibirPorPadrao.push("GPU", "Monitor");
-    }
-    if (nomeTabela === "servidores") {
-      colunasNaoExibirPorPadrao.push("GPU");
-    }
-
     let tabelaPreferencias = nomeTabela;
     let tabelaFonte = nomeTabela;
 
@@ -79,44 +72,18 @@ async function carregarTabela(
     try {
       dadosTabela = JSON.parse(data);
     } catch (error) {
-      console.error(
-        "Erro ao processar JSON:",
-        error,
-        "Resposta recebida:",
-        data
+      throw new Error(
+        "Erro ao processar os dados da tabela: " + error.message
       );
     }
-    const preferencias = carregarPreferencias(tabelaPreferencias);
-    if (
-      preferencias &&
-      preferencias.colunas &&
-      preferencias.colunas.length > 0
-    ) {
-      preferenciasAtuais = {
-        ...preferencias,
-        filtroAtivo:
-          preferencias.filtroAtivo !== undefined
-            ? preferencias.filtroAtivo
-            : true,
-        filtroInativo:
-          preferencias.filtroInativo !== undefined
-            ? preferencias.filtroInativo
-            : false,
-      };
-    } else {
-      preferenciasAtuais = {
-        colunas:
-          colunasSelecionadas && colunasSelecionadas.length > 0
-            ? colunasSelecionadas
-            : Object.keys(dadosTabela[0]).filter(
-                (coluna) => !colunasNaoExibirPorPadrao.includes(coluna)
-              ),
-        resultadosPorPagina: resultadosPorPagina,
-        filtroAtivo: true,
-        filtroInativo: false,
-      };
+    if (!Array.isArray(dadosTabela)) {
+      throw new Error("Os dados da tabela possuem um formato inválido.");
     }
-    todasColunas = Object.keys(dadosTabela[0]);
+    todasColunas = dadosTabela.length ? Object.keys(dadosTabela[0]) : [];
+    preferenciasAtuais = normalizarPreferencias(
+      carregarPreferencias(tabelaPreferencias),
+      tabelaPreferencias
+    );
     renderizarTabela(
       dadosTabela,
       pagina,
@@ -162,17 +129,53 @@ window.addEventListener("load", function () {
 function carregarPreferencias(nomeTabela) {
   const preferenciasSalvas = localStorage.getItem(`preferencias_${nomeTabela}`);
   if (preferenciasSalvas) {
-    const preferencias = JSON.parse(preferenciasSalvas);
-    preferenciasAtuais = preferencias;
-    return preferenciasAtuais; // Retorna as preferências carregadas
+    try {
+      return JSON.parse(preferenciasSalvas);
+    } catch (error) {
+      console.error("Erro ao processar as preferências salvas:", error);
+      localStorage.removeItem(`preferencias_${nomeTabela}`);
+    }
   }
-  preferenciasAtuais = {
-    colunas: [],
+  return null;
+}
+
+function obterColunasPadrao(tabela = nomeTabela) {
+  const colunasOcultas = [...colunasNaoExibirPorPadrao];
+  if (tabela === "computadores") {
+    colunasOcultas.push("Marca", "Modelo", "GPU");
+  } else if (tabela === "notebooks") {
+    colunasOcultas.push("GPU", "Monitor");
+  } else if (tabela === "servidores") {
+    colunasOcultas.push("GPU");
+  }
+  return todasColunas.filter((coluna) => !colunasOcultas.includes(coluna));
+}
+
+function normalizarPreferencias(preferencias, tabela) {
+  const padrao = {
+    colunas: obterColunasPadrao(tabela),
     resultadosPorPagina: 25,
     filtroAtivo: true,
-    filtroInativo: false, // Por padrão, não exibir inativos
+    filtroInativo: false,
   };
-  return preferenciasAtuais; // Retorna as preferências padrão
+  if (!preferencias || typeof preferencias !== "object") return padrao;
+
+  const valorPagina = preferencias.resultadosPorPagina;
+  const paginaNumerica = Number(valorPagina);
+  const resultadosPorPagina = valorPagina === "todos"
+    ? "todos"
+    : [10, 25, 50, 100].includes(paginaNumerica)
+      ? paginaNumerica
+      : padrao.resultadosPorPagina;
+
+  return {
+    colunas: Array.isArray(preferencias.colunas)
+      ? preferencias.colunas.filter((coluna) => todasColunas.includes(coluna))
+      : padrao.colunas,
+    resultadosPorPagina,
+    filtroAtivo: preferencias.filtroAtivo !== false,
+    filtroInativo: preferencias.filtroInativo === true,
+  };
 }
 
 function formatarMAC(enderecoMAC) {
@@ -234,11 +237,11 @@ function criarTabela(dados, colunasSelecionadas = null, todasColunas) {
     setaSVGWrapper.appendChild(path2);
 
     path1.addEventListener("click", () => {
-      ordenarTabela(totalComId, coluna, "asc");
+      ordenarTabela(coluna, "asc");
     });
 
     path2.addEventListener("click", () => {
-      ordenarTabela(totalComId, coluna, "desc");
+      ordenarTabela(coluna, "desc");
     });
 
     th.appendChild(setaSVGWrapper);
@@ -328,42 +331,18 @@ function criarTabela(dados, colunasSelecionadas = null, todasColunas) {
   return tabela;
 }
 
-function ordenarTabela(dados, coluna, ordem) {
-  const dadosOrdenados = dados.sort((a, b) => {
-    const valA = isNaN(a[coluna]) ? a[coluna] : Number(a[coluna]);
-    const valB = isNaN(b[coluna]) ? b[coluna] : Number(b[coluna]);
-    if (ordem === "asc") {
-      return valA > valB ? 1 : -1;
-    } else {
-      return valA < valB ? 1 : -1;
-    }
-  });
-
-  // Renderizar a tabela
+function ordenarTabela(coluna, ordem) {
+  ordenacaoAtual = { coluna, ordem };
   renderizarTabela(
-    dadosOrdenados,
+    dadosTabela,
     1,
     preferenciasAtuais.resultadosPorPagina,
     preferenciasAtuais.colunas,
     todasColunas
   );
-
-  // Adicionar a classe "ativa" ao elemento SVG correspondente após renderização
-  setTimeout(() => {
-    const th = document.querySelector(`[data-coluna="${coluna}"]`);
-    const seta =
-      ordem === "asc"
-        ? th.querySelector("#primary")
-        : th.querySelector("#secondary");
-    if (seta) {
-      seta.classList.add("ativa");
-    } else {
-      console.log("Elemento seta não encontrado");
-    }
-  }, 0);
 }
 
-function criarPaginacao(total, paginaAtual, resultadosPorPagina, dadosFiltrados = null) {
+function criarPaginacao(total, paginaAtual, resultadosPorPagina) {
   const totalPaginas =
     resultadosPorPagina === "todos"
       ? 1
@@ -380,7 +359,13 @@ function criarPaginacao(total, paginaAtual, resultadosPorPagina, dadosFiltrados 
     link.className = classeLink;
     link.title = title;
     link.onclick = () => {
-      renderizarTabela(dadosFiltrados || dadosTabela, pagina, resultadosPorPagina, preferenciasAtuais.colunas, todasColunas);
+      renderizarTabela(
+        dadosTabela,
+        pagina,
+        resultadosPorPagina,
+        preferenciasAtuais.colunas,
+        todasColunas
+      );
       return false;
     };
 
@@ -460,6 +445,8 @@ function criarMensagemPaginacao(total, paginaAtual, resultadosPorPagina) {
 
   if (resultadosPorPagina === "todos") {
     info.textContent = `Exibindo todos os ${total} resultados.`;
+  } else if (total === 0) {
+    info.textContent = "Nenhum resultado encontrado.";
   } else {
     const inicio = (paginaAtual - 1) * resultadosPorPagina + 1;
     const fim = Math.min(paginaAtual * resultadosPorPagina, total);
@@ -470,13 +457,27 @@ function criarMensagemPaginacao(total, paginaAtual, resultadosPorPagina) {
 }
 
 function mudarResultadosPorPagina(resultadosPorPagina) {
-  preferenciasAtuais.resultadosPorPagina = resultadosPorPagina;
-  carregarTabela(nomeTabela, 1, resultadosPorPagina);
+  preferenciasAtuais.resultadosPorPagina = resultadosPorPagina === "todos"
+    ? "todos"
+    : Number(resultadosPorPagina);
+  renderizarTabela(
+    dadosTabela,
+    1,
+    preferenciasAtuais.resultadosPorPagina,
+    preferenciasAtuais.colunas,
+    todasColunas
+  );
 }
 
 function mudarColunasSelecionadas(colunasSelecionadas) {
   preferenciasAtuais.colunas = colunasSelecionadas;
-  carregarTabela(nomeTabela, 1, preferenciasAtuais.resultadosPorPagina);
+  renderizarTabela(
+    dadosTabela,
+    1,
+    preferenciasAtuais.resultadosPorPagina,
+    preferenciasAtuais.colunas,
+    todasColunas
+  );
 }
 
 function renderizarTabela(
@@ -487,6 +488,15 @@ function renderizarTabela(
   todasColunas = []
 ) {
   const dadosFiltrados = dados.filter((item) => {
+    const correspondeBusca =
+      !termoBuscaAtivo ||
+      Object.values(item).some(
+        (valor) =>
+          valor != null &&
+          valor.toString().toLocaleLowerCase("pt-BR").includes(termoBuscaAtivo)
+      );
+    if (!correspondeBusca) return false;
+
     if (preferenciasAtuais.filtroAtivo && preferenciasAtuais.filtroInativo) {
       return true;
     } else if (preferenciasAtuais.filtroAtivo) {
@@ -497,33 +507,68 @@ function renderizarTabela(
     return false;
   });
 
+  if (ordenacaoAtual.coluna) {
+    const { coluna, ordem } = ordenacaoAtual;
+    dadosFiltrados.sort((a, b) => {
+      const valorA = a[coluna];
+      const valorB = b[coluna];
+      if (valorA == null && valorB == null) return 0;
+      if (valorA == null) return ordem === "asc" ? -1 : 1;
+      if (valorB == null) return ordem === "asc" ? 1 : -1;
+
+      const numeroA = Number(valorA);
+      const numeroB = Number(valorB);
+      const comparacao =
+        valorA !== "" &&
+        valorB !== "" &&
+        Number.isFinite(numeroA) &&
+        Number.isFinite(numeroB)
+          ? numeroA - numeroB
+          : String(valorA).localeCompare(String(valorB), "pt-BR", {
+              numeric: true,
+              sensitivity: "base",
+            });
+      return ordem === "asc" ? comparacao : -comparacao;
+    });
+  }
+
   const total = dadosFiltrados.length;
-  const startIndex =
-    (pagina - 1) *
-    (resultadosPorPagina === "todos" ? total : resultadosPorPagina);
+  const tamanhoPagina =
+    resultadosPorPagina === "todos" ? total || 1 : Number(resultadosPorPagina);
+  const totalPaginas = Math.max(1, Math.ceil(total / tamanhoPagina));
+  pagina = Math.min(Math.max(1, Number(pagina) || 1), totalPaginas);
+  paginaAtual = pagina;
+  const startIndex = (pagina - 1) * tamanhoPagina;
   const endIndex =
-    resultadosPorPagina === "todos" ? total : startIndex + resultadosPorPagina;
+    resultadosPorPagina === "todos" ? total : startIndex + tamanhoPagina;
   const dadosPagina = dadosFiltrados.slice(startIndex, endIndex);
 
   const dadosComId = dadosPagina.map((item) => {
     const itemComId = { id_link: item.ID };
-    colunasSelecionadas.forEach((coluna) => {
+    (colunasSelecionadas || []).forEach((coluna) => {
       itemComId[coluna] = item[coluna];
     });
     return itemComId;
   });
 
-  totalComId = dadosFiltrados.map((item) => {
-    const itemComId = { id_link: item.ID };
-    colunasSelecionadas.forEach((coluna) => {
-      itemComId[coluna] = item[coluna];
-    });
-    return itemComId;
-  });
-
-  const tabela = criarTabela(dadosComId, colunasSelecionadas, todasColunas);
+  const tabela = criarTabela(
+    dadosComId,
+    colunasSelecionadas || [],
+    todasColunas
+  );
   document.getElementById("tabela").innerHTML = "";
   document.getElementById("tabela").appendChild(tabela);
+  if (ordenacaoAtual.coluna) {
+    const th = Array.from(tabela.querySelectorAll("[data-coluna]")).find(
+      (elemento) => elemento.dataset.coluna === ordenacaoAtual.coluna
+    );
+    const seta =
+      th &&
+      th.querySelector(
+        ordenacaoAtual.ordem === "asc" ? "#primary" : "#secondary"
+      );
+    if (seta) seta.classList.add("ativa");
+  }
 
   const resultadoContainer = document.getElementById("resultados");
   resultadoContainer.innerHTML = "";
@@ -539,22 +584,18 @@ function renderizarTabela(
   paginacaoContainer.innerHTML = "";
 
   if (resultadosPorPagina !== "todos") {
-    // Passe os dados filtrados para criarPaginacao
-    const paginacao = criarPaginacao(total, pagina, resultadosPorPagina, dados);
+    const paginacao = criarPaginacao(total, pagina, resultadosPorPagina);
     paginacaoContainer.appendChild(paginacao);
   }
 }
 
 function buscarTabela() {
-  termoBuscaAtivo = document.getElementById("input-busca").value.toLowerCase();
-  const dadosFiltrados = dadosTabela.filter((item) => {
-    return Object.values(item).some(
-      (valor) =>
-        valor != null && valor.toString().toLowerCase().includes(termoBuscaAtivo)
-    );
-  });
+  termoBuscaAtivo = document
+    .getElementById("input-busca")
+    .value.trim()
+    .toLocaleLowerCase("pt-BR");
   renderizarTabela(
-    dadosFiltrados,
+    dadosTabela,
     1,
     preferenciasAtuais.resultadosPorPagina,
     preferenciasAtuais.colunas,
@@ -610,63 +651,55 @@ function obterDetalhesSituacao(situacao) {
 }
 
 function aplicarFiltros() {
-    const checkboxes = document.querySelectorAll('#formCheckboxes input[name="colunas"]:checked');
-    const colunasSelecionadas = Array.from(checkboxes).map(cb => cb.value);
-    const resultadosPorPagina = document.getElementById('resultadosPorPaginaOverlay').value;
-    const filtroAtivo = document.getElementById('filtro-ativo').checked;
-    const filtroInativo = document.getElementById('filtro-inativo').checked;
-    const salvarConfiguracao = document.querySelector('input[name="salvarConfiguracao"]:checked')?.value;
+  const checkboxes = document.querySelectorAll(
+    '#formCheckboxes input[name="colunas"]:checked'
+  );
+  const colunasSelecionadas = Array.from(checkboxes).map((cb) => cb.value);
+  const valorPagina = document.getElementById(
+    "resultadosPorPaginaOverlay"
+  ).value;
+  preferenciasAtuais = {
+    colunas: colunasSelecionadas,
+    resultadosPorPagina: valorPagina === "todos" ? "todos" : Number(valorPagina),
+    filtroAtivo: document.getElementById("filtro-ativo").checked,
+    filtroInativo: document.getElementById("filtro-inativo").checked,
+  };
+  salvarConfiguracaoTabela();
+  renderizarTabela(
+    dadosTabela,
+    1,
+    preferenciasAtuais.resultadosPorPagina,
+    preferenciasAtuais.colunas,
+    todasColunas
+  );
+  closeOverlay(true);
+}
 
-    // Define as colunas padrão
-    const colunasExibindoPorPadrao = Object.keys(dadosTabela[0]).filter(
-        (coluna) => !colunasNaoExibirPorPadrao.includes(coluna)
-    );
+function salvarConfiguracaoTabela(tabela = nomeTabela) {
+  if (!tabela) return;
+  localStorage.setItem(`preferencias_${tabela}`, JSON.stringify(preferenciasAtuais));
+}
 
-    // Verifica se as configurações são idênticas às originais
-    const saoIdenticas = 
-        JSON.stringify(colunasSelecionadas.sort()) === JSON.stringify(colunasExibindoPorPadrao.sort()) &&
-        resultadosPorPagina == 25 &&
-        filtroAtivo === true &&
-        filtroInativo === false;
-
-    // Se forem idênticas, apaga a preferência salva
-    if (saoIdenticas) {
-        const params = new URLSearchParams(window.location.search);
-        const tabela = params.get('tabela');
-        if (tabela) {
-            localStorage.removeItem(`preferencias_${tabela}`);
-        }
-    } else {
-        // Caso contrário, salva se o usuário marcou "Sim"
-        if (salvarConfiguracao === 'sim') {
-            const preferencias = {
-                colunas: colunasSelecionadas,
-                resultadosPorPagina: resultadosPorPagina,
-                filtroAtivo: filtroAtivo,
-                filtroInativo: filtroInativo
-            };
-
-            const params = new URLSearchParams(window.location.search);
-            const tabela = params.get('tabela');
-            if (tabela) {
-                localStorage.setItem(`preferencias_${tabela}`, JSON.stringify(preferencias));
-            }
-        }
-    }
-
-    // Atualiza as preferências atuais
-    preferenciasAtuais = {
-        colunas: colunasSelecionadas,
-        resultadosPorPagina: resultadosPorPagina,
-        filtroAtivo: filtroAtivo,
-        filtroInativo: filtroInativo
-    };
-
-    // Renderiza a tabela com as novas preferências
-    renderizarTabela(dadosTabela, 1, preferenciasAtuais.resultadosPorPagina, preferenciasAtuais.colunas, todasColunas);
-
-    // Fecha o overlay sem recarregar
-    closeOverlay(true);
+function restaurarConfiguracaoPadrao() {
+  preferenciasAtuais = {
+    colunas: obterColunasPadrao(),
+    resultadosPorPagina: 25,
+    filtroAtivo: true,
+    filtroInativo: false,
+  };
+  localStorage.removeItem(`preferencias_${nomeTabela}`);
+  termoBuscaAtivo = "";
+  ordenacaoAtual = { coluna: null, ordem: null };
+  const campoBusca = document.getElementById("input-busca");
+  if (campoBusca) campoBusca.value = "";
+  renderizarTabela(
+    dadosTabela,
+    1,
+    preferenciasAtuais.resultadosPorPagina,
+    preferenciasAtuais.colunas,
+    todasColunas
+  );
+  closeOverlay(true);
 }
 
 let tabelaCarregada = false;

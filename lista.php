@@ -39,7 +39,7 @@
                         </div>
                         <div id="h-spacer"></div>
                         <div id="b-line-header-3" class="b-line">
-                            <div id="filtro" class="large-button-inverse large-button flex-center adjust-position svg"><a title="Filtro" href="#" onclick="exibirOverlayComCheckboxes(Object.keys(dadosTabela[0]), preferenciasAtuais.colunas, preferenciasAtuais.resultadosPorPagina)">
+                            <div id="filtro" class="large-button-inverse large-button flex-center adjust-position svg"><a title="Filtro" href="#" onclick="exibirOverlayComCheckboxes(todasColunas, preferenciasAtuais.colunas, preferenciasAtuais.resultadosPorPagina)">
                             <?php include './images/filtro.svg'; ?></a></div>
                         </div>
                     </div>
