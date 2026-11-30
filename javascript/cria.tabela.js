@@ -59,6 +59,7 @@ async function carregarTabela(
       tabelaFonte = "computadores";
       nomeTabela = "computadores&tipo=2";
     }
+
     if (!(await verificarSeTabelaExiste(tabelaFonte))) {
       document.getElementById("tabela").innerHTML =
         'A tabela "' + tabelaFonte + '" não existe!';
@@ -125,6 +126,23 @@ async function verificarSeTabelaExiste(nomeTabela) {
 window.addEventListener("load", function () {
   paginaCarregada = true;
 });
+
+document.addEventListener("themechange", () => {
+  document.querySelectorAll(".span-situacao[data-cor-base]").forEach((texto) => {
+    const cor = corPorTema(texto.dataset.corBase);
+    texto.style.color = cor;
+  });
+  document.querySelectorAll("svg[data-cor-base]").forEach((icone) => {
+    icone.setAttribute("fill", corPorTema(icone.dataset.corBase));
+  });
+});
+
+function colorirSvg(svg, corBase) {
+  return svg.replace(/<svg\b([^>]*)>/i, (tag, atributos) => {
+    const atributosSemCor = atributos.replace(/\sfill=(["']).*?\1/i, "");
+    return `<svg${atributosSemCor} fill="${corPorTema(corBase)}" data-cor-base="${corBase}">`;
+  });
+}
 
 function carregarPreferencias(nomeTabela) {
   const preferenciasSalvas = localStorage.getItem(`preferencias_${nomeTabela}`);
@@ -270,17 +288,20 @@ function criarTabela(dados, colunasSelecionadas = null, todasColunas) {
       }
       if (coluna === "Situação") {
         obterDetalhesSituacao(linha[coluna]);
-        const svgComCor = detalhes.svg.replace("<svg", `<svg fill="${detalhes.cor}"`);
+        const corSituacao = corPorTema(detalhes.cor);
+        const svgComCor = colorirSvg(detalhes.svg, detalhes.cor);
         td.innerHTML = `
                   <div class="situacao">
                   ${svgComCor} 
-                  <span class="span-situacao" style="color: ${detalhes.cor};">${detalhes.texto}</span>
+                  <span class="span-situacao" data-cor-base="${detalhes.cor}" style="color: ${corSituacao};">${detalhes.texto}</span>
                   </div>`;
       } else if (coluna === "Grupo") {
         valor = linha[coluna] === "0" ? "Usuários" : "Administradores";
         td.textContent = valor;
       } else if (coluna === "Ativo") {
-        valor = linha[coluna] === "0" ? inativoSVG : ativoSVG;
+        const corBase = linha[coluna] === "0" ? "#FF0000" : "#008000";
+        const icone = linha[coluna] === "0" ? inativoSVG : ativoSVG;
+        valor = colorirSvg(icone, corBase);
         td.innerHTML = valor;
       } else if (coluna === "Wi-Fi" || coluna === "Antivirus") {
         valor = linha[coluna] === "0" ? "Não" : "Sim";

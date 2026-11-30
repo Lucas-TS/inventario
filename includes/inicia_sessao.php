@@ -39,12 +39,7 @@ if (isset($_POST['form_name']) && $_POST['form_name'] === 'loginform') {
     }
 
 
-    // Conexão
-    $db = new mysqli($servername, $username, $password, $dbname);
-    if ($db->connect_error) {
-        error_log('Conexão falhou: ' . $db->connect_error);
-        redirectError('system');
-    }
+    $db = $conn;
 
     $stmt = $db->prepare("SELECT id, username, password, email, fullname, cpf, grupo, ativo, avatar
                           FROM users WHERE username = ? OR email = ? OR cpf = ?");

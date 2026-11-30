@@ -17,11 +17,7 @@ $db_email = isset($data['email']) ? $data['email'] : null;
 $db_id = isset($data['id']) ? $data['id'] : null;
 
 $session_timeout = 900;
-$db = new mysqli($servername, $username, $password, $dbname);
-
-if ($db->connect_error) {
-    die('Failed to connect to database server!<br>' . $db->connect_error);
-}
+$db = $conn;
 
 // Usando prepared statements para evitar injeção SQL
 $sql = "SELECT * FROM $tabela WHERE id = ? AND username = ? AND fullname = ? AND email = ?";

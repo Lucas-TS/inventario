@@ -11,7 +11,7 @@ const centerTextPlugin = {
     const tipo = chart.config.type;
     if (tipo === "doughnut") {
       ctx.font = "bold 50px Arial";
-      ctx.fillStyle = "#444";
+      ctx.fillStyle = obterCorTema("--chart-center-text-color");
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const total = chart.config.options.plugins.centerText.total || "";
@@ -23,6 +23,26 @@ const centerTextPlugin = {
 
 const tiposPermitidosGraficos = ["doughnut", "bar", "pie", "line"]; // Adicione/remova conforme desejar
 const graficosDashboard = new Map();
+
+function obterCorTema(nomeVariavel) {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(nomeVariavel)
+    .trim();
+}
+
+document.addEventListener("themechange", () => {
+  const borderColor = obterCorTema("--chart-border-color");
+  graficosDashboard.forEach((chart) => {
+    chart.data.datasets.forEach((dataset) => {
+      dataset.backgroundColor = chart.$coresOriginais.map(corPorTema);
+      dataset.borderColor = borderColor;
+    });
+    chart.$legendaCores.forEach((item, index) => {
+      item.style.backgroundColor = corPorTema(chart.$coresOriginais[index]);
+    });
+    chart.update();
+  });
+});
 
 async function carregarCard(nomeArquivo, blocoId) {
   window.iconesPorTipo = {
@@ -144,7 +164,8 @@ function criarGraficoNoCard(divBloco, grafico, blocoId) {
       datasets: [
         {
           data: grafico.valores,
-          backgroundColor: grafico.cores,
+          backgroundColor: grafico.cores.map(corPorTema),
+          borderColor: obterCorTema("--chart-border-color"),
         },
       ],
     },
@@ -164,6 +185,8 @@ function criarGraficoNoCard(divBloco, grafico, blocoId) {
       },
     },
   });
+  chart.$coresOriginais = [...grafico.cores];
+  chart.$legendaCores = [];
   graficosDashboard.set(blocoId, chart);
 
   // Legenda customizada
@@ -173,8 +196,12 @@ function criarGraficoNoCard(divBloco, grafico, blocoId) {
     grafico.labels.forEach((label, i) => {
       const item = document.createElement("div");
       item.className = "legenda-item";
-      item.innerHTML = `<span class="legenda-cor fit-text" style="background:${grafico.cores[i]}"></span>${label}`;
+      const marcador = document.createElement("span");
+      marcador.className = "legenda-cor fit-text";
+      marcador.style.backgroundColor = corPorTema(grafico.cores[i]);
       legenda.appendChild(item);
+      item.append(marcador, document.createTextNode(label));
+      chart.$legendaCores.push(marcador);
     });
     fontObserver.observe(legenda);
     const totalDiv = document.createElement("div");

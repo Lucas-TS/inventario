@@ -1,12 +1,25 @@
 <?php
 header('Content-Type: application/json');
+require_once __DIR__ . '/valida_api.php';
+exigirSessaoApi();
 include 'conecta_db.php';
 
 $data = json_decode(file_get_contents('php://input'), true);
-$id = isset($data["id"]) ? $data["id"] : null;
-$tabela = isset($data["tabela"]) ? $data["tabela"] : null;
+$id = is_array($data) ? ($data["id"] ?? null) : null;
+$tabela = is_array($data) ? ($data["tabela"] ?? null) : null;
 
-if ($id && $tabela) {
+if (!is_string($tabela) || !in_array($tabela, $tabelasDesativaveis, true)) {
+    http_response_code(400);
+    echo json_encode(["error" => "Tabela inválida."]);
+    $conn->close();
+    exit;
+}
+
+if ($tabela === 'users') {
+    exigirAdministradorApi();
+}
+
+if (filter_var($id, FILTER_VALIDATE_INT) !== false && (int) $id > 0) {
     try {
         // Verificar se o registro existe na tabela especificada
         $check_sql = "SELECT COUNT(*) FROM $tabela WHERE id = ?";
@@ -45,7 +58,7 @@ if ($id && $tabela) {
     }
 } else {
     http_response_code(400);
-    echo json_encode(["error" => "ID ou tabela não especificados."]);
+    echo json_encode(["error" => "ID inválido ou não especificado."]);
 }
 
 $conn->close();

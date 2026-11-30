@@ -139,8 +139,8 @@ body {
   height: 45px;
 }
 #Login1 .button {
-  background-color: #158cba;
-  border: 1px solid #158cba;
+  background-color: var(--primary-color);
+  border: 1px solid var(--primary-color);
   border-radius: 20px;
   color: #ffffff;
   font-family: Arial;
@@ -152,12 +152,12 @@ body {
   padding: 4px 14px 4px 14px;
 }
 #Login1 .button:hover {
-  background-color: #58b0e0;
-  border: 1px solid #58b0e0;
+  background-color: var(--secondary-color);
+  border: 1px solid var(--secondary-color);
   cursor: pointer;
 }
 #Login1 .button:focus {
-  border-color: #58b0e0;
+  border-color: var(--secondary-color);
   outline: 0;
   box-shadow: inset 0px 1px 1px rgba(0, 0, 0, 0.075),
     0px 0px 8px rgba(102, 175, 233, 0.6);
@@ -181,17 +181,61 @@ body {
   align-items: center;
   align-content: flex-end;
   margin: 0;
-  background-color: #58b0e0;
+  background-color: var(--secondary-color);
   background-image: none;
   border: 0px solid #cccccc;
   border-radius: 0px;
   box-sizing: border-box;
   font-size: 0;
 }
+
+.theme-toggle-login,
+.color-scheme-toggle-login {
+  position: fixed;
+  right: 15px;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--primary-color);
+  box-shadow: 3px 3px 5px 0 rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: transform 300ms ease, background-color 300ms ease;
+}
+
+.theme-toggle-login {
+  bottom: 60px;
+}
+
+.color-scheme-toggle-login {
+  bottom: 118px;
+}
+
+.theme-toggle-login:hover,
+.theme-toggle-login:focus-visible,
+.color-scheme-toggle-login:hover,
+.color-scheme-toggle-login:focus-visible {
+  background-color: var(--primary-color-hover);
+  transform: scale(1.1);
+  outline: none;
+}
+
+.theme-toggle-login .icon-footer,
+.color-scheme-toggle-login .icon-footer {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  fill: var(--white);
+}
 #Login1 a {
   margin: 5px;
   text-decoration: none;
-  color: #158cba;
+  color: var(--primary-color);
 }
 body {
   width: auto !important;
@@ -208,6 +252,54 @@ svg {
   svg {
     overflow-clip-margin: content-box;
   }
+}
+
+:root[data-theme="dark"] body {
+  background-color: #171b20;
+  color: #e1e6eb;
+}
+
+:root[data-theme="dark"] #Login1 {
+  background-color: #242a31;
+  color: #e1e6eb;
+}
+
+:root[data-theme="dark"] #Login1 .input {
+  background-color: var(--surface-color);
+  color: #e1e6eb;
+  border: none;
+  border-bottom: 1px solid var(--input-border-color);
+}
+
+:root[data-theme="dark"] #Login1 .input:focus {
+  border-bottom-color: var(--input-focus-color);
+  outline: 0;
+}
+
+:root[data-theme="dark"] #Login1 .input::placeholder {
+  color: #aab4bf;
+}
+
+:root[data-theme="dark"] #Login1 a {
+  color: var(--secondary-color);
+}
+
+:root[data-theme="dark"] #Login1 .large-button {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+:root[data-theme="dark"] #Login1 .large-button:hover {
+  background-color: var(--primary-color-hover);
+  border-color: var(--primary-color-hover);
+}
+
+:root[data-theme="dark"] #Login1 .large-button:hover svg {
+  fill: var(--white);
+}
+
+:root[data-theme="dark"] #FlexContainer2 {
+  background-color: var(--secondary-color);
 }
 #wb_FlipSwitch1 {
   position: relative;
@@ -258,7 +350,7 @@ svg {
 #FlipSwitch1-inner:before {
   content: "";
   padding-right: 12px;
-  background-color: #158cba;
+  background-color: var(--primary-color);
   color: #dee2e6;
   border-radius: 12px 0 0 12px;
 }

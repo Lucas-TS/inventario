@@ -213,6 +213,13 @@ function exibirTabela($conn, $nomeTabela, $tipo) {
 $nomeTabela = $_GET['tabela'] ?? null;
 $tipo = $_GET['tipo'] ?? null;
 
+if (!is_string($nomeTabela) || !in_array($nomeTabela, $tabelasPermitidas, true)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Tabela inválida.']);
+    $conn->close();
+    exit;
+}
+
 // Chama a função para exibir a tabela
 exibirTabela($conn, $nomeTabela, $tipo);
 

@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <title>Sistema de Inventário de Computadores</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="javascript/theme.js"></script>
 <link href="css/inventario.css" rel="stylesheet">
 <script src="javascript/jquery.min.js"></script>
 <script src="javascript/jquery-ui.min.js"></script>

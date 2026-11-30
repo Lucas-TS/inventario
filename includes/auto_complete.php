@@ -1,12 +1,25 @@
 <?php
 include 'conecta_db.php';
 
-$q = isset($_GET['q']) ? $_GET['q'] : null;
-$n = isset($_GET['n']) ? $_GET['n'] : null;
-$mm = isset($_GET['mm']) ? $_GET['mm'] : null;
-$fp = isset($_GET['fp']) ? $_GET['fp'] : null;
-$fm = isset($_GET['fm']) ? $_GET['fm'] : null;
-$so = isset($_GET['so']) ? $_GET['so'] : null;
+foreach (['q', 'n', 'mm', 'fp', 'fm', 'so'] as $parametro) {
+    if (isset($_GET[$parametro]) && !is_string($_GET[$parametro])) {
+        http_response_code(400);
+        exit;
+    }
+}
+
+$q = $_GET['q'] ?? '';
+$n = $_GET['n'] ?? '';
+$mm = $_GET['mm'] ?? '';
+$fp = $_GET['fp'] ?? '';
+$fm = $_GET['fm'] ?? '';
+$so = $_GET['so'] ?? '';
+
+$q = $conn->real_escape_string((string) $q);
+$mmSql = $conn->real_escape_string((string) $mm);
+$fpSql = $conn->real_escape_string((string) $fp);
+$fmSql = $conn->real_escape_string((string) $fm);
+$soSql = $conn->real_escape_string((string) $so);
 
 // SQL para processador
 if (isset($_GET['n']) && $_GET['n'] == 'processador-desktop')
@@ -32,61 +45,61 @@ if (isset($_GET['n']) && $_GET['n'] == 'gpu-pv')
 }
 if (isset($_GET['n']) && $_GET['n'] == 'marca-pv')
 {
-    $sql = "SELECT DISTINCT marca AS lista FROM lista_placa_video WHERE marca LIKE '%$q%' AND gpu LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+    $sql = "SELECT DISTINCT marca AS lista FROM lista_placa_video WHERE marca LIKE '%$q%' AND gpu LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
 }
 if (isset($_GET['n']) && $_GET['n'] == 'modelo-pv')
 {
-    $sql = "SELECT DISTINCT modelo AS lista FROM lista_placa_video WHERE modelo LIKE '%$q%' AND CONCAT(gpu, ' ', marca) LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+    $sql = "SELECT DISTINCT modelo AS lista FROM lista_placa_video WHERE modelo LIKE '%$q%' AND CONCAT(gpu, ' ', marca) LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
 }
 if (isset($_GET['n']) && $_GET['n'] == 'mem-pv')
 {
-    $sql = "SELECT id, memoria AS lista FROM lista_placa_video WHERE memoria LIKE '%$q%' AND CONCAT(gpu, ' ', marca, ' ', modelo) LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+    $sql = "SELECT id, memoria AS lista FROM lista_placa_video WHERE memoria LIKE '%$q%' AND CONCAT(gpu, ' ', marca, ' ', modelo) LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
 }
 
 // SQL para placa de vídeo de notebook
 if (isset($_GET['n']) && $_GET['n'] == 'gpu-pv-nb')
 {
-    $sql = "SELECT DISTINCT gpu AS lista FROM lista_placa_video WHERE gpu LIKE '%$q%' AND seguimento LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+    $sql = "SELECT DISTINCT gpu AS lista FROM lista_placa_video WHERE gpu LIKE '%$q%' AND seguimento LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
 }
 if (isset($_GET['n']) && $_GET['n'] == 'mem-pv-nb')
 {
-    $sql = "SELECT id, memoria AS lista FROM lista_placa_video WHERE memoria LIKE '%$q%' AND gpu LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+    $sql = "SELECT id, memoria AS lista FROM lista_placa_video WHERE memoria LIKE '%$q%' AND gpu LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
 }
 
 // SQL para sistema operacional
 if (isset($_GET['n']) && ($_GET['n'] == 'ver-win' || $_GET['n'] == 'distro-linux'))
 {
     if ($mm == "Windows") {
-        $sql = "SELECT DISTINCT versao AS lista FROM lista_so WHERE versao LIKE '%$q%' AND nome LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+        $sql = "SELECT DISTINCT versao AS lista FROM lista_so WHERE versao LIKE '%$q%' AND nome LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
     }
     if ($mm == "Linux") {
-        $sql = "SELECT DISTINCT distribuicao AS lista FROM lista_so WHERE distribuicao LIKE '%$q%' AND nome LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+        $sql = "SELECT DISTINCT distribuicao AS lista FROM lista_so WHERE distribuicao LIKE '%$q%' AND nome LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
     }
 }
 if (isset($_GET['n']) && ($_GET['n'] == 'ed-win' || $_GET['n'] == 'ver-linux'))
 {
     if (str_contains($mm, 'Windows ')) {
-        $sql = "SELECT DISTINCT edicao AS lista FROM lista_so WHERE edicao LIKE '%$q%' AND CONCAT(nome, ' ', versao) LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+        $sql = "SELECT DISTINCT edicao AS lista FROM lista_so WHERE edicao LIKE '%$q%' AND CONCAT(nome, ' ', versao) LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
     }
     if (str_contains($mm, 'Linux ')) {
-        $sql = "SELECT DISTINCT versao AS lista FROM lista_so WHERE versao LIKE '%$q%' AND CONCAT(nome, ' ', distribuicao) LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+        $sql = "SELECT DISTINCT versao AS lista FROM lista_so WHERE versao LIKE '%$q%' AND CONCAT(nome, ' ', distribuicao) LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
     }
 }
 if (isset($_GET['n']) && $_GET['n'] == 'if-linux')
 {
     if (str_contains($mm, 'Linux ')) {
-        $sql = "SELECT DISTINCT edicao AS lista FROM lista_so WHERE edicao LIKE '%$q%' AND CONCAT(nome, ' ', distribuicao, ' ', versao) LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+        $sql = "SELECT DISTINCT edicao AS lista FROM lista_so WHERE edicao LIKE '%$q%' AND CONCAT(nome, ' ', distribuicao, ' ', versao) LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
     }
 }
 if (isset($_GET['so']))
 {
     if (strpos($so, "Windows ") === 0)
     {
-        $sql = "SELECT id, arquitetura FROM lista_so WHERE CONCAT(nome, ' ', versao, ' ', edicao) = '$so' AND ativo = '1'";
+        $sql = "SELECT id, arquitetura FROM lista_so WHERE CONCAT(nome, ' ', versao, ' ', edicao) = '$soSql' AND ativo = '1'";
     }
     elseif (strpos($so, "Linux ") === 0)
     {
-        $sql = "SELECT id, arquitetura FROM lista_so WHERE CONCAT(nome, ' ', distribuicao, ' ', versao, ' ', edicao) = '$so' AND ativo = '1'";
+        $sql = "SELECT id, arquitetura FROM lista_so WHERE CONCAT(nome, ' ', distribuicao, ' ', versao, ' ', edicao) = '$soSql' AND ativo = '1'";
     }
     $result = $conn->query($sql);
     $dados = array();
@@ -104,7 +117,7 @@ if (isset($_GET['so']))
 if (isset($_GET['n']) && ($_GET['n'] == 'nome-free' || $_GET['n'] == 'ver-ms'))
 {
     if ($mm == 'Office') {
-        $sql = "SELECT DISTINCT id, versao AS lista, edicao FROM lista_office WHERE versao LIKE '%$q%' AND nome LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+        $sql = "SELECT DISTINCT id, versao AS lista, edicao FROM lista_office WHERE versao LIKE '%$q%' AND nome LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
     }
     if ($mm == 'Free') {
         $sql = "SELECT DISTINCT id, nome AS lista, edicao FROM lista_office WHERE nome LIKE '%$q%' AND nome NOT LIKE 'Office' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
@@ -113,9 +126,9 @@ if (isset($_GET['n']) && ($_GET['n'] == 'nome-free' || $_GET['n'] == 'ver-ms'))
 if (isset($_GET['n']) && ($_GET['n'] == 'ver-free' || $_GET['n'] == 'ed-ms'))
 {
     if (strpos($mm, 'Office ') === 0) {
-        $sql = "SELECT id, edicao AS lista FROM lista_office WHERE edicao LIKE '%$q%' AND CONCAT(nome, ' ', versao) LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+        $sql = "SELECT id, edicao AS lista FROM lista_office WHERE edicao LIKE '%$q%' AND CONCAT(nome, ' ', versao) LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
     } else {
-        $sql = "SELECT id, versao AS lista FROM lista_office WHERE versao LIKE '%$q%' AND nome LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+        $sql = "SELECT id, versao AS lista FROM lista_office WHERE versao LIKE '%$q%' AND nome LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
     }
 }
 
@@ -142,13 +155,13 @@ if (isset($_GET['n']) && strpos($n, 'marca-monitor-') === 0) {
 if (isset($_GET['n']) && strpos($n, 'modelo-monitor-') === 0) {
     preg_match_all('!\d+!', $n, $a);
     $id_campo = $a[0][0];
-    $sql = "SELECT DISTINCT id, marca, modelo AS lista FROM lista_monitor WHERE marca LIKE '$mm' AND modelo LIKE '%$q%' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+    $sql = "SELECT DISTINCT id, marca, modelo AS lista FROM lista_monitor WHERE marca LIKE '$mmSql' AND modelo LIKE '%$q%' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
 }
 
 // SQL para ficha do processador
 if (isset($_GET['fp']))
 {
-    $sql = "SELECT * FROM lista_processador WHERE CONCAT(marca, ' ', modelo) = '$fp'";
+    $sql = "SELECT * FROM lista_processador WHERE CONCAT(marca, ' ', modelo) = '$fpSql'";
     $result = $conn->query($sql);
     $dados = array();
     if ($result->num_rows > 0) {
@@ -162,7 +175,7 @@ if (isset($_GET['fp']))
 // SQL para ficha do monitor
 if (isset($_GET['fm']))
 {
-    $sql = "SELECT * FROM lista_monitor WHERE CONCAT(marca, ' ', modelo) = '$fm'";
+    $sql = "SELECT * FROM lista_monitor WHERE CONCAT(marca, ' ', modelo) = '$fmSql'";
     $result = $conn->query($sql);
     $dados = array();
     if ($result->num_rows > 0) {
@@ -188,7 +201,7 @@ if (isset($_GET['n']) && ($_GET['n'] == 'skt-proc' || $_GET['n'] == 'skt-edit-pr
 // SQL para chipset add placa de vídeo
 if (isset($_GET['n']) && ($_GET['n'] == 'chipset-add-pv' || $_GET['n'] == 'chipset-edit-pv'))
 {
-    $sql = "SELECT DISTINCT gpu AS lista FROM lista_placa_video WHERE gpu LIKE '%$q%' AND seguimento LIKE '$mm' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
+    $sql = "SELECT DISTINCT gpu AS lista FROM lista_placa_video WHERE gpu LIKE '%$q%' AND seguimento LIKE '$mmSql' AND ativo = '1' ORDER BY lista ASC LIMIT 5";
 }
 
 // SQL para marca add placa de vídeo
